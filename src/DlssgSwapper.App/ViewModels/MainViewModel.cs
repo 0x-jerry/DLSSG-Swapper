@@ -102,6 +102,14 @@ public sealed record EngineOption(FrameGenEngine Value, string Label, string Not
 
 public sealed record PresetOption(FrameGenPreset Value, string Label, string Note);
 
+public sealed record DlssModeOption(DlssAccelerationMode Value, string Label, string Note);
+
+public sealed record XeSSModeOption(XeSSAccelerationMode Value, string Label, string Note);
+
+public sealed record SuperResolutionOption(SuperResolutionMode Value, string Label, string Note);
+
+public sealed record RayReconstructionOption(RayReconstructionMode Value, string Label, string Note);
+
 public sealed class MainViewModel : ObservableObject
 {
     private readonly ProfileStore _store = ProfileStore.OpenDefault();
@@ -117,6 +125,10 @@ public sealed class MainViewModel : ObservableObject
     private FrameGenPreset _selectedPreset = FrameGenPreset.A;
     private FrameGenEngine _selectedEngine = FrameGenEngine.Dlss;
     private int _selectedMaxFrames = 3;
+    private DlssAccelerationMode _selectedDlssMode = DlssAccelerationMode.Quality;
+    private XeSSAccelerationMode _selectedXeSSMode = XeSSAccelerationMode.Quality;
+    private SuperResolutionMode _selectedSuperResolutionMode = SuperResolutionMode.Off;
+    private RayReconstructionMode _selectedRayReconstructionMode = RayReconstructionMode.Off;
     private int _selectedLoggingLevel = 1;
     private bool _overwriteForeign;
     private string _gpuSummary = "Detecting GPU…";
@@ -144,7 +156,35 @@ public sealed class MainViewModel : ObservableObject
         Engines = new ObservableCollection<EngineOption>
         {
             new(FrameGenEngine.Dlss, "DLSS", "NVIDIA's DLSS-G model on this project's SM86/SM75 kernels"),
-            new(FrameGenEngine.XeSS, "XeSS", "Intel's XeSS-FG model 15 (2X–4X); slower than DLSS at 4K on RTX 30"),
+            new(FrameGenEngine.XeSS, "XeSS", "Intel's XeSS-FG (2X–4X; 1 = model 18, 2/3/0 = model 15); slower than DLSS at 4K on RTX 30"),
+        };
+        DlssModeOptions = new ObservableCollection<DlssModeOption>
+        {
+            new(DlssAccelerationMode.Quality, "Quality", "Bit-exact kernels (factory default)"),
+            new(DlssAccelerationMode.Performance, "Performance", "INT8 2:4 sparse + zero-candidate fast path; lower VRAM, not bit-identical"),
+        };
+        XeSSModeOptions = new ObservableCollection<XeSSModeOption>
+        {
+            new(XeSSAccelerationMode.Quality, "Quality", "Bit-exact kernels (factory default)"),
+            new(XeSSAccelerationMode.Performance, "Performance", "INT8 sparse + half-resolution fast path; lower VRAM, not bit-identical"),
+        };
+        SuperResolutionModeOptions = new ObservableCollection<SuperResolutionOption>
+        {
+            new(SuperResolutionMode.Off, "Off", "Not touched (factory default)"),
+            new(SuperResolutionMode.AutoPerf, "Auto-PERF", "Accelerate Performance / Ultra Performance only, Performance kernels"),
+            new(SuperResolutionMode.AutoInt8, "Auto-INT8", "Accelerate Performance / Ultra Performance only, Precision kernels"),
+            new(SuperResolutionMode.MPerf, "M-PERF", "Pin preset M on every mode, Performance kernels"),
+            new(SuperResolutionMode.LPerf, "L-PERF", "Pin preset L on every mode, Performance kernels"),
+            new(SuperResolutionMode.MInt8, "M-INT8", "Pin preset M on every mode, Precision INT8 kernels"),
+            new(SuperResolutionMode.LInt8, "L-INT8", "Pin preset L on every mode, Precision INT8 kernels"),
+            new(SuperResolutionMode.MFp16, "M-FP16", "Preset M on NVIDIA's own kernels (A/B control)"),
+            new(SuperResolutionMode.LFp16, "L-FP16", "Preset L on NVIDIA's own kernels (A/B control)"),
+        };
+        RayReconstructionModeOptions = new ObservableCollection<RayReconstructionOption>
+        {
+            new(RayReconstructionMode.Off, "Off", "Not touched (factory default)"),
+            new(RayReconstructionMode.Mixed, "Mixed", "Precision tier: strict-equivalence INT8 kernels"),
+            new(RayReconstructionMode.Performance, "Performance", "Distilled INT8 kernels; fastest, rare artifacts possible"),
         };
         LoggingLevels = new ObservableCollection<int> { 0, 1, 2, 3 };
 
@@ -170,6 +210,10 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<int> OptimizedTiers { get; }
     public ObservableCollection<PresetOption> Presets { get; }
     public ObservableCollection<EngineOption> Engines { get; }
+    public ObservableCollection<DlssModeOption> DlssModeOptions { get; }
+    public ObservableCollection<XeSSModeOption> XeSSModeOptions { get; }
+    public ObservableCollection<SuperResolutionOption> SuperResolutionModeOptions { get; }
+    public ObservableCollection<RayReconstructionOption> RayReconstructionModeOptions { get; }
     public ObservableCollection<int> LoggingLevels { get; }
     public ObservableCollection<EntryPointOption> EntryPointOptions { get; } = new();
 
@@ -291,6 +335,90 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    public DlssAccelerationMode SelectedDlssMode
+    {
+        get => _selectedDlssMode;
+        set
+        {
+            if (!Set(ref _selectedDlssMode, value)) return;
+            OnPropertyChanged(nameof(SelectedDlssModeOption));
+        }
+    }
+
+    public DlssModeOption? SelectedDlssModeOption
+    {
+        get => DlssModeOptions.FirstOrDefault(o => o.Value == _selectedDlssMode);
+        set
+        {
+            if (value != null) SelectedDlssMode = value.Value;
+        }
+    }
+
+    public XeSSAccelerationMode SelectedXeSSMode
+    {
+        get => _selectedXeSSMode;
+        set
+        {
+            if (!Set(ref _selectedXeSSMode, value)) return;
+            OnPropertyChanged(nameof(SelectedXeSSModeOption));
+        }
+    }
+
+    public XeSSModeOption? SelectedXeSSModeOption
+    {
+        get => XeSSModeOptions.FirstOrDefault(o => o.Value == _selectedXeSSMode);
+        set
+        {
+            if (value != null) SelectedXeSSMode = value.Value;
+        }
+    }
+
+    public SuperResolutionMode SelectedSuperResolutionMode
+    {
+        get => _selectedSuperResolutionMode;
+        set
+        {
+            if (!Set(ref _selectedSuperResolutionMode, value)) return;
+            OnPropertyChanged(nameof(SelectedSuperResolutionOption));
+            OnPropertyChanged(nameof(ShowSrRrWarning));
+        }
+    }
+
+    public SuperResolutionOption? SelectedSuperResolutionOption
+    {
+        get => SuperResolutionModeOptions.FirstOrDefault(o => o.Value == _selectedSuperResolutionMode);
+        set
+        {
+            if (value != null) SelectedSuperResolutionMode = value.Value;
+        }
+    }
+
+    public RayReconstructionMode SelectedRayReconstructionMode
+    {
+        get => _selectedRayReconstructionMode;
+        set
+        {
+            if (!Set(ref _selectedRayReconstructionMode, value)) return;
+            OnPropertyChanged(nameof(SelectedRayReconstructionOption));
+            OnPropertyChanged(nameof(ShowSrRrWarning));
+        }
+    }
+
+    public RayReconstructionOption? SelectedRayReconstructionOption
+    {
+        get => RayReconstructionModeOptions.FirstOrDefault(o => o.Value == _selectedRayReconstructionMode);
+        set
+        {
+            if (value != null) SelectedRayReconstructionMode = value.Value;
+        }
+    }
+
+    // The SR and RR runtime files ship only in the full upstream release, so these modes can be
+    // written while the files are absent; the install page warns instead of hiding the choice.
+    public bool ShowSrRrWarning =>
+        _selectedSuperResolutionMode != SuperResolutionMode.Off
+        || _selectedRayReconstructionMode != RayReconstructionMode.Off;
+
     public int SelectedMaxFrames { get => _selectedMaxFrames; set => Set(ref _selectedMaxFrames, value); }
     public int SelectedLoggingLevel { get => _selectedLoggingLevel; set => Set(ref _selectedLoggingLevel, value); }
     public bool OverwriteForeign { get => _overwriteForeign; set => Set(ref _overwriteForeign, value); }
@@ -351,6 +479,10 @@ public sealed class MainViewModel : ObservableObject
         Preset = _selectedPreset,
         Engine = _selectedEngine,
         MaxGeneratedFrames = _selectedMaxFrames,
+        DlssMode = _selectedDlssMode,
+        XeSSMode = _selectedXeSSMode,
+        SuperResolutionMode = _selectedSuperResolutionMode,
+        RayReconstructionMode = _selectedRayReconstructionMode,
         LoggingLevel = _selectedLoggingLevel,
     };
 
@@ -396,6 +528,10 @@ public sealed class MainViewModel : ObservableObject
             if (settings.Preset != null) SelectedPreset = settings.Preset.Value;
             if (settings.Engine != null) SelectedEngine = settings.Engine.Value;
             if (settings.MaxGeneratedFrames != null) SelectedMaxFrames = settings.MaxGeneratedFrames.Value;
+            if (settings.DlssMode != null) SelectedDlssMode = settings.DlssMode.Value;
+            if (settings.XeSSMode != null) SelectedXeSSMode = settings.XeSSMode.Value;
+            if (settings.SuperResolutionMode != null) SelectedSuperResolutionMode = settings.SuperResolutionMode.Value;
+            if (settings.RayReconstructionMode != null) SelectedRayReconstructionMode = settings.RayReconstructionMode.Value;
             if (settings.LoggingLevel != null) SelectedLoggingLevel = settings.LoggingLevel.Value;
         }
 
@@ -405,7 +541,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void RebuildMaxFrames(int ceiling)
     {
-        // The XeSS-FG engine has its own ceiling (2X in 0.4.0, 2X-4X in 0.4.1) and the payload line
+        // The XeSS-FG engine has its own ceiling (2X-4X since 0.4.1) and the payload line
         // carries it, so ask the line instead of hard-coding a multiplier here. Writing a value above
         // it would make the mod refuse frame generation outright (max_generated_frames_unsupported).
         if (_selectedEngine == FrameGenEngine.XeSS) ceiling = Math.Min(ceiling, XeSSMaxFrames);

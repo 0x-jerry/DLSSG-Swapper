@@ -129,6 +129,8 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
 
                                     <CheckBox Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
@@ -154,9 +156,19 @@
                                                    Style="{StaticResource CaptionText}" Margin="2,3,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
 
-                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="DLSS preset"
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="DLSS mode"
                                                Style="{StaticResource FieldLabelText}" Margin="0,0,12,10" />
                                     <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,0,0,10">
+                                        <ComboBox ItemsSource="{Binding DlssModeOptions}"
+                                                  SelectedItem="{Binding SelectedDlssModeOption, Mode=TwoWay}"
+                                                  DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+                                        <TextBlock Text="{Binding SelectedDlssModeOption.Note}"
+                                                   Style="{StaticResource CaptionText}" Margin="2,3,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="DLSS preset"
+                                               Style="{StaticResource FieldLabelText}" Margin="0,0,12,10" />
+                                    <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,0,10">
                                         <ComboBox ItemsSource="{Binding Presets}"
                                                   SelectedItem="{Binding SelectedPresetOption, Mode=TwoWay}"
                                                   DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
@@ -164,23 +176,78 @@
                                                    Style="{StaticResource CaptionText}" Margin="2,3,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
 
-                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="Max generated frames"
+                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="XeSS mode"
                                                Style="{StaticResource FieldLabelText}" Margin="0,0,12,10" />
-                                    <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,0,10">
+                                    <StackPanel Grid.Row="5" Grid.Column="1" Margin="0,0,0,10">
+                                        <ComboBox ItemsSource="{Binding XeSSModeOptions}"
+                                                  SelectedItem="{Binding SelectedXeSSModeOption, Mode=TwoWay}"
+                                                  DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+                                        <TextBlock Text="{Binding SelectedXeSSModeOption.Note}"
+                                                   Style="{StaticResource CaptionText}" Margin="2,3,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <TextBlock Grid.Row="6" Grid.Column="0" Text="Max generated frames"
+                                               Style="{StaticResource FieldLabelText}" Margin="0,0,12,10" />
+                                    <StackPanel Grid.Row="6" Grid.Column="1" Margin="0,0,0,10">
                                         <ComboBox ItemsSource="{Binding MaxFrames}"
                                                   SelectedItem="{Binding SelectedMaxFrames, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                                         <TextBlock Text="0 = runtime default; 1 = 2X, 3 = 4X, 5 = 6X. The bundled runtime 310.9.16 supports 6X; Engine=XeSS stops at 3 (4X)."
                                                    Style="{StaticResource CaptionText}" Margin="2,3,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
 
-                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="Logging level"
+                                    <TextBlock Grid.Row="7" Grid.Column="0" Text="Logging level"
                                                Style="{StaticResource FieldLabelText}" Margin="0,0,12,0" />
-                                    <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding LoggingLevels}"
+                                    <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding LoggingLevels}"
                                               SelectedItem="{Binding SelectedLoggingLevel, Mode=TwoWay}" HorizontalAlignment="Stretch" />
 
-                                    <CheckBox Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="2"
+                                    <CheckBox Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2"
                                               Content="Allow overwriting foreign files (they are backed up first)"
                                               IsChecked="{Binding OverwriteForeign, Mode=TwoWay}" Margin="0,18,0,0" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardPanel}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                    <FontIcon Glyph="&#xE7FC;" FontSize="18"
+                                              Foreground="{StaticResource BrandBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Super resolution &amp; ray reconstruction" Style="{StaticResource SectionTitleText}"
+                                               Margin="8,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <InfoBar IsOpen="{Binding ShowSrRrWarning}" Severity="Warning" IsClosable="False"
+                                         Title="Files not bundled"
+                                         Message="These modes need dlssg_sm86\sr\ or dlssg_sm86\rr\ from the full upstream release. The tool writes the mode but does not install those files; leave them Off unless you copied the folders."
+                                         Margin="0,0,0,12" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Super resolution"
+                                               Style="{StaticResource FieldLabelText}" Margin="0,0,12,10" />
+                                    <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,10">
+                                        <ComboBox ItemsSource="{Binding SuperResolutionModeOptions}"
+                                                  SelectedItem="{Binding SelectedSuperResolutionOption, Mode=TwoWay}"
+                                                  DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+                                        <TextBlock Text="{Binding SelectedSuperResolutionOption.Note}"
+                                                   Style="{StaticResource CaptionText}" Margin="2,3,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Ray reconstruction"
+                                               Style="{StaticResource FieldLabelText}" Margin="0,0,12,0" />
+                                    <StackPanel Grid.Row="1" Grid.Column="1">
+                                        <ComboBox ItemsSource="{Binding RayReconstructionModeOptions}"
+                                                  SelectedItem="{Binding SelectedRayReconstructionOption, Mode=TwoWay}"
+                                                  DisplayMemberPath="Label" HorizontalAlignment="Stretch" />
+                                        <TextBlock Text="{Binding SelectedRayReconstructionOption.Note}"
+                                                   Style="{StaticResource CaptionText}" Margin="2,3,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
                                 </Grid>
                             </StackPanel>
                         </Border>

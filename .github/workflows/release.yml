@@ -25,12 +25,6 @@ jobs:
       - name: Publish
         run: dotnet publish src/DlssgSwapper.App/DlssgSwapper.App.csproj -c Release -r win-x64 --self-contained false -p:DebugType=None -p:DebugSymbols=false -o out
 
-      # The bundled proxy DLLs are ~99% identical to each other, so a solid
-      # archive (LZMA2, 64 MiB dictionary) shrinks the payload from ~100 MB to
-      # ~10 MB. Compress-Archive deflates each entry independently and cannot
-      # exploit that redundancy, which is why it produces a ~109 MB zip. We
-      # publish both: the small .7z as the recommended download and the .zip as
-      # an Explorer-extractable fallback.
       - name: Package (7z)
         shell: pwsh
         run: |

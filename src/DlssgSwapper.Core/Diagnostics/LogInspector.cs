@@ -131,6 +131,18 @@ public static class LogInspector
                 case "kernel_pack_rejected":
                 case "fg_kernel_fatal":
                 case "preset_ineffective":
+                // The tool can write the SR / RR / XeSS modes too, so their gate and failure records
+                // belong in the same report.
+                case "sr_gate":
+                case "sr_runtime_unavailable":
+                case "sr_feature_refused":
+                case "rr_gate":
+                case "rr_runtime_unavailable":
+                case "rr_feature_refused":
+                case "rr_route_decline":
+                case "xefg_unavailable":
+                case "xefg_feature_refused":
+                case "xefg_kernel_fatal":
                     AddMessage(root);
                     break;
             }
@@ -140,6 +152,8 @@ public static class LogInspector
         {
             string name = Event(root) ?? "error";
             string? message = Message(root);
+            if (message == null && name is not ("configuration_invalid" or "configuration_warning"))
+                message = String(root, "reason");
             if (message == null && name is "configuration_invalid" or "configuration_warning")
                 message = DescribeKey(root, name);
 

@@ -13,7 +13,7 @@ public class LogInspectorTests
         return dir;
     }
 
-    // 0.4.1 writes one line per record: "<local time>  pid <n>  <exe>  <level letter>  {json}".
+    // 0.4.1 and 0.4.3 write one line per record: "<local time>  pid <n>  <exe>  <level letter>  {json}".
     private static string Line(string json, string exe = Exe, int pid = 4242, char level = 'I') =>
         $"2026-10-27 14:03:11.482  pid {pid}  {exe}  {level}  {json}";
 
@@ -31,7 +31,7 @@ public class LogInspectorTests
         try
         {
             WriteLog(dir,
-                Line("""{"event":"log_session","exe":"FakeGame-Win64-Shipping.exe","pid":4242,"version":"0.4.1"}"""),
+                Line("""{"event":"log_session","exe":"FakeGame-Win64-Shipping.exe","pid":4242,"version":"0.4.3-bugfix"}"""),
                 Line("""{"event":"configuration","ini":"C:\\game\\dlssg_sm86.ini","runtime_mode":"Bundled","requested_max":5,"proxies":{"active":"version.dll","standby":[]}}"""),
                 Line("""{"event":"runtime_redirect","mode":"bundled","selected_source":"bundled"}"""),
                 Line("""{"event":"backend_install","status":0}"""),
@@ -206,6 +206,26 @@ public class LogInspectorTests
 
             var result = LogInspector.Check(dir, Exe);
             Assert.True(result.Verified);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Check_ReportsSrAndRrGateReasons()
+    {
+        string dir = TempDir();
+        try
+        {
+            WriteLog(dir,
+                Line("""{"event":"sr_gate","allowed":false,"reason":"device_not_supported"}""", level: 'E'),
+                Line("""{"event":"rr_gate","allowed":false,"reason":"driver_below_floor"}""", level: 'E'));
+
+            var result = LogInspector.Check(dir, Exe);
+            Assert.Contains(result.Messages, m => m.Contains("device_not_supported") && m.Contains("sr_gate"));
+            Assert.Contains(result.Messages, m => m.Contains("driver_below_floor") && m.Contains("rr_gate"));
         }
         finally
         {

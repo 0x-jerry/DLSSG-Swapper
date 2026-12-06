@@ -49,9 +49,13 @@ public class InstallationServiceTests : IDisposable
         var ini = IniFile.Load(InstalledIni);
         Assert.Equal("1", ini.Get("General", "Enabled"));
         Assert.Equal("1", ini.Get("DLSSG", "Optimized"));
+        Assert.Equal("Quality", ini.Get("DLSSG", "Mode"));
         Assert.Equal("A", ini.Get("DLSSG", "Preset"));
+        Assert.Equal("Quality", ini.Get("XeSSFG", "Mode"));
         Assert.Equal("DLSS", ini.Get("FrameGeneration", "Engine"));
         Assert.Equal("3", ini.Get("FrameGeneration", "MaxGeneratedFrames"));
+        Assert.Equal("Off", ini.Get("SuperResolution", "Mode"));
+        Assert.Equal("Off", ini.Get("RayReconstruction", "Mode"));
         Assert.Equal("1", ini.Get("Logging", "Level"));
 
         foreach (var asset in Current.DirectoryAssets)
@@ -65,6 +69,46 @@ public class InstallationServiceTests : IDisposable
         Assert.Equal(4, inspect.AssetsExpected);
         Assert.False(inspect.OutdatedLayout);
         Assert.Empty(inspect.Warnings);
+    }
+
+    [Fact]
+    public void Install_WritesTheModeKeysAndWarnsWhenSrRrFilesAreMissing()
+    {
+        var settings = Defaults with
+        {
+            DlssMode = DlssAccelerationMode.Performance,
+            XeSSMode = XeSSAccelerationMode.Performance,
+            SuperResolutionMode = SuperResolutionMode.AutoPerf,
+            RayReconstructionMode = RayReconstructionMode.Mixed,
+        };
+
+        var warnings = _service.Install(_profile, Current, Current.FindEntryPoint("version.dll")!, settings);
+
+        var ini = IniFile.Load(InstalledIni);
+        Assert.Equal("Performance", ini.Get("DLSSG", "Mode"));
+        Assert.Equal("Performance", ini.Get("XeSSFG", "Mode"));
+        Assert.Equal("Auto-PERF", ini.Get("SuperResolution", "Mode"));
+        Assert.Equal("Mixed", ini.Get("RayReconstruction", "Mode"));
+        Assert.Contains(warnings, w => w.Contains("sr\\nvngx_dlss.dll"));
+        Assert.Contains(warnings, w => w.Contains("rr\\nvngx_dlssd.dll"));
+    }
+
+    [Fact]
+    public void Install_DoesNotWarnWhenSrRrFilesArePresent()
+    {
+        Directory.CreateDirectory(Path.Combine(_gameDir, "dlssg_sm86", "sr"));
+        Directory.CreateDirectory(Path.Combine(_gameDir, "dlssg_sm86", "rr"));
+        File.WriteAllText(Path.Combine(_gameDir, "dlssg_sm86", "sr", "nvngx_dlss.dll"), "sr");
+        File.WriteAllText(Path.Combine(_gameDir, "dlssg_sm86", "rr", "nvngx_dlssd.dll"), "rr");
+
+        var settings = Defaults with
+        {
+            SuperResolutionMode = SuperResolutionMode.AutoInt8,
+            RayReconstructionMode = RayReconstructionMode.Performance,
+        };
+        var warnings = _service.Install(_profile, Current, Current.FindEntryPoint("version.dll")!, settings);
+
+        Assert.DoesNotContain(warnings, w => w.Contains("is missing"));
     }
 
     [Fact]
@@ -87,7 +131,7 @@ public class InstallationServiceTests : IDisposable
         // The bundled 310.9.16 runtime keeps a 6X request.
         Assert.Equal(5, InstallationService.ClampToRuntime(Defaults with { MaxGeneratedFrames = 5 }, Current)
             .MaxGeneratedFrames);
-        // XeSS-FG does 2X-4X in 0.4.1, so 4X is kept and 6X is clamped to it.
+        // XeSS-FG does 2X-4X in 0.4.3-bugfix, so 4X is kept and 6X is clamped to it.
         Assert.Equal(3, InstallationService.ClampToRuntime(
             Defaults with { MaxGeneratedFrames = 5, Engine = FrameGenEngine.XeSS }, Current).MaxGeneratedFrames);
         Assert.Equal(2, InstallationService.ClampToRuntime(
@@ -221,7 +265,7 @@ public class InstallationServiceTests : IDisposable
             byte[] proxyBytes = { 0x4D, 0x5A, 0x01 };
             byte[] currentAsset = { 0x4D, 0x5A, 0x02 };
             byte[] oldAsset = { 0x4D, 0x5A, 0x03 };
-            string binDir = Path.Combine(root, "bin", "0.4.1");
+            string binDir = Path.Combine(root, "bin", PayloadCatalog.CurrentVersionId);
             Directory.CreateDirectory(Path.Combine(binDir, "dlssg_sm86", "backend"));
             Directory.CreateDirectory(Path.Combine(root, "templates"));
             Directory.CreateDirectory(gameDir);
@@ -240,8 +284,8 @@ public class InstallationServiceTests : IDisposable
             File.WriteAllText(Path.Combine(root, "catalog.json"), $$"""
             {
               "versions": [{
-                "version": "0.4.1",
-                "displayName": "0.4.1",
+                "version": "{{PayloadCatalog.CurrentVersionId}}",
+                "displayName": "{{PayloadCatalog.CurrentVersionId}}",
                 "sourceRoot": "external/dlssg_for_sm86",
                 "maxGeneratedFrames": 5,
                 "xessMaxGeneratedFrames": 3,
@@ -379,7 +423,7 @@ public class InstallationServiceTests : IDisposable
             byte[] currentBytes = { 0x4D, 0x5A, 0x03, 0x01 };
             byte[] legacyBytes = { 0x4D, 0x5A, 0x02, 0x00 };
             byte[] assetBytes = { 0x4D, 0x5A, 0x04, 0x00 };
-            string binDir = Path.Combine(root, "bin", "0.4.1");
+            string binDir = Path.Combine(root, "bin", PayloadCatalog.CurrentVersionId);
             string templateDir = Path.Combine(root, "templates");
             Directory.CreateDirectory(binDir);
             Directory.CreateDirectory(Path.Combine(binDir, "dlssg_sm86", "runtime"));
@@ -403,8 +447,8 @@ public class InstallationServiceTests : IDisposable
             File.WriteAllText(Path.Combine(root, "catalog.json"), $$"""
             {
               "versions": [{
-                "version": "0.4.1",
-                "displayName": "0.4.1",
+                "version": "{{PayloadCatalog.CurrentVersionId}}",
+                "displayName": "{{PayloadCatalog.CurrentVersionId}}",
                 "sourceRoot": "external/dlssg_for_sm86",
                 "maxGeneratedFrames": 5,
                 "templates": { "default": "templates/sm86-default.ini" },

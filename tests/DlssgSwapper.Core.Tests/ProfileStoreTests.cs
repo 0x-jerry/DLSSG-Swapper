@@ -36,6 +36,36 @@ public class ProfileStoreTests
     }
 
     [Fact]
+    public void Settings_RoundTripTheModeEnums()
+    {
+        string path = TempStorePath();
+        try
+        {
+            var store = new ProfileStore(path);
+            var settings = new Configuration.FrameGenSettings
+            {
+                DlssMode = Configuration.DlssAccelerationMode.Performance,
+                XeSSMode = Configuration.XeSSAccelerationMode.Performance,
+                SuperResolutionMode = Configuration.SuperResolutionMode.AutoPerf,
+                RayReconstructionMode = Configuration.RayReconstructionMode.Mixed,
+            };
+            var profile = GameProfile.Create("Mode Game", @"C:\Game\game.exe", GameSource.Manual)
+                with { Settings = settings };
+            store.Add(profile);
+
+            var found = Assert.Single(new ProfileStore(path).Profiles);
+            Assert.Equal(settings.DlssMode, found.Settings!.DlssMode);
+            Assert.Equal(settings.XeSSMode, found.Settings.XeSSMode);
+            Assert.Equal(settings.SuperResolutionMode, found.Settings.SuperResolutionMode);
+            Assert.Equal(settings.RayReconstructionMode, found.Settings.RayReconstructionMode);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Load_MapsTheRemovedAutoPresetToA()
     {
         string path = TempStorePath();
@@ -57,6 +87,11 @@ public class ProfileStoreTests
             var profile = Assert.Single(store.Profiles);
             Assert.Equal(Configuration.FrameGenPreset.A, profile.Settings!.Preset);
             Assert.Equal(2, profile.Settings.Optimized);
+            // Fields added after this profile was written stay unset and fall back to the defaults.
+            Assert.Null(profile.Settings.DlssMode);
+            Assert.Null(profile.Settings.XeSSMode);
+            Assert.Null(profile.Settings.SuperResolutionMode);
+            Assert.Null(profile.Settings.RayReconstructionMode);
         }
         finally
         {

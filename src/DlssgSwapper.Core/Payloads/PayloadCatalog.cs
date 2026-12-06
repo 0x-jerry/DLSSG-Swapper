@@ -25,8 +25,8 @@ public sealed class PayloadCatalog
 
     // Catalog version IDs were renamed as the payload moved forward; saved profiles still carry the
     // old IDs, so map them to the current line. 0.4.0 replaced the 0.3.x layout outright (the
-    // runtime, backend and kernels moved out of the proxy into dlssg_sm86\), and 0.4.1 keeps that
-    // layout while changing every file in it, so every older ID resolves to the current line and
+    // runtime, backend and kernels moved out of the proxy into dlssg_sm86\), and 0.4.1 / 0.4.3 keep
+    // that layout while changing the files in it, so every older ID resolves to the current line and
     // installing it replaces the old files.
     private static readonly Dictionary<string, string> VersionAliases = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -39,11 +39,14 @@ public sealed class PayloadCatalog
         ["0.3.5"] = CurrentVersionId,
         ["0.3.5-310.1"] = CurrentVersionId,
         ["0.4.0"] = CurrentVersionId,
+        ["0.4.1"] = CurrentVersionId,
+        ["0.4.2"] = CurrentVersionId,
+        ["0.4.3"] = CurrentVersionId,
     };
 
     // The catalog id of the release this build installs; kept in one place because the alias table
     // and the tests both name it.
-    public const string CurrentVersionId = "0.4.1";
+    public const string CurrentVersionId = "0.4.3-bugfix";
 
     private PayloadCatalog(string root, IReadOnlyList<PayloadVersion> versions)
     {
@@ -76,9 +79,9 @@ public sealed class PayloadCatalog
     // The lines that can actually be installed, in catalog order.
     public IReadOnlyList<PayloadVersion> InstallableVersions { get; }
 
-    // Saved profiles and the UI may name a release that has since been superseded (0.4.0 and the
-    // 0.3.x ids now resolve to the current line, which replaced their files), so the alias table is
-    // consulted before the literal catalog id.
+    // Saved profiles and the UI may name a release that has since been superseded (0.4.1, 0.4.0
+    // and the 0.3.x ids now resolve to the current line, which replaced their files), so the alias
+    // table is consulted before the literal catalog id.
     public PayloadVersion? GetVersion(string version)
     {
         if (VersionAliases.TryGetValue(version, out string? alias))

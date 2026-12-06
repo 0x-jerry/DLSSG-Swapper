@@ -268,6 +268,8 @@ public sealed class InstallationService
         foreach (var asset in version.DirectoryAssets)
             installed.Add(InstallAsset(gameDir, version, asset, overwriteForeignFile, warnings));
 
+        WarnAboutOptionalFeatureFiles(gameDir, settings, warnings);
+
         if (!string.Equals(Hashing.Sha256File(target), entryPoint.Sha256, StringComparison.OrdinalIgnoreCase))
             throw new InstallVerificationException($"Installed {entryPoint.FileName} failed hash verification.");
 
@@ -283,6 +285,22 @@ public sealed class InstallationService
         });
 
         return warnings;
+    }
+
+    // The SR and RR runtime packs are release-asset only, so a mode that needs them can be written to
+    // the INI while the files are missing; the mod then refuses SR (and ignores RR) rather than falling
+    // back. Warn at install instead of letting the log explain it later.
+    private static void WarnAboutOptionalFeatureFiles(string gameDir, FrameGenSettings settings, List<string> warnings)
+    {
+        if (settings.SuperResolutionMode is { } sr && sr != SuperResolutionMode.Off
+            && !File.Exists(Path.Combine(gameDir, "dlssg_sm86", "sr", "nvngx_dlss.dll")))
+            warnings.Add("[SuperResolution] Mode is on but dlssg_sm86\\sr\\nvngx_dlss.dll is missing; " +
+                         "copy the full release's sr folder or DLSS SR will be refused.");
+
+        if (settings.RayReconstructionMode is { } rr && rr != RayReconstructionMode.Off
+            && !File.Exists(Path.Combine(gameDir, "dlssg_sm86", "rr", "nvngx_dlssd.dll")))
+            warnings.Add("[RayReconstruction] Mode is on but dlssg_sm86\\rr\\nvngx_dlssd.dll is missing; " +
+                         "copy the full release's rr folder or the mode has no effect.");
     }
 
     private InstalledFileRecord InstallAsset(string gameDir, PayloadVersion version, PayloadDirectoryAsset asset,
@@ -491,8 +509,8 @@ public sealed class InstallationService
 
     public bool IsOurs(string path) => IsOursOrLegacy(path);
 
-    // The payload's ceiling is the main limit; the XeSS-FG engine has its own, lower one (2X in
-    // 0.4.0, 2X-4X in 0.4.1), and a value above it makes the mod refuse frame generation
+    // The payload's ceiling is the main limit; the XeSS-FG engine has its own, lower one (2X-4X since
+    // 0.4.1), and a value above it makes the mod refuse frame generation
     // (max_generated_frames_unsupported) rather than run at a lower count.
     public static FrameGenSettings ClampToRuntime(FrameGenSettings settings, PayloadVersion version)
     {
