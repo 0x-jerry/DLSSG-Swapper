@@ -27,7 +27,8 @@ public sealed class PayloadCatalog
     // old IDs, so map them to the current line. 0.4.0 replaced the 0.3.x layout outright (the
     // runtime, backend and kernels moved out of the proxy into dlssg_sm86\), and 0.4.1 / 0.4.3 keep
     // that layout while changing the files in it, so every older ID resolves to the current line and
-    // installing it replaces the old files.
+    // installing it replaces the old files. 0.4.3-bugfix2 only changed the docs, so 0.4.3-bugfix is
+    // byte-identical but still needs an alias for saved profiles.
     private static readonly Dictionary<string, string> VersionAliases = new(StringComparer.OrdinalIgnoreCase)
     {
         ["0.3.0"] = CurrentVersionId,
@@ -42,11 +43,12 @@ public sealed class PayloadCatalog
         ["0.4.1"] = CurrentVersionId,
         ["0.4.2"] = CurrentVersionId,
         ["0.4.3"] = CurrentVersionId,
+        ["0.4.3-bugfix"] = CurrentVersionId,
     };
 
     // The catalog id of the release this build installs; kept in one place because the alias table
     // and the tests both name it.
-    public const string CurrentVersionId = "0.4.3-bugfix";
+    public const string CurrentVersionId = "0.4.3-bugfix2";
 
     private PayloadCatalog(string root, IReadOnlyList<PayloadVersion> versions)
     {

@@ -131,7 +131,7 @@ public class InstallationServiceTests : IDisposable
         // The bundled 310.9.16 runtime keeps a 6X request.
         Assert.Equal(5, InstallationService.ClampToRuntime(Defaults with { MaxGeneratedFrames = 5 }, Current)
             .MaxGeneratedFrames);
-        // XeSS-FG does 2X-4X in 0.4.3-bugfix, so 4X is kept and 6X is clamped to it.
+        // XeSS-FG does 2X-4X in 0.4.3-bugfix2, so 4X is kept and 6X is clamped to it.
         Assert.Equal(3, InstallationService.ClampToRuntime(
             Defaults with { MaxGeneratedFrames = 5, Engine = FrameGenEngine.XeSS }, Current).MaxGeneratedFrames);
         Assert.Equal(2, InstallationService.ClampToRuntime(

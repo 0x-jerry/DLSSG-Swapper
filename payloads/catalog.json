@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "versions": [
     {
-      "version": "0.4.3-bugfix",
-      "displayName": "0.4.3-bugfix · runtime 310.9.16 (up to 6X)",
+      "version": "0.4.3-bugfix2",
+      "displayName": "0.4.3-bugfix2 · runtime 310.9.16 (up to 6X)",
       "sourceRoot": "external/dlssg_for_sm86",
       "maxGeneratedFrames": 5,
       "xessMaxGeneratedFrames": 3,

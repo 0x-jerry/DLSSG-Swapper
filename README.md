@@ -11,7 +11,7 @@ originals, and uninstalls cleanly. Built with WinUI 3 / Windows App SDK.
 - Installs any proxy (`version.dll`, `winmm.dll`, `dbghelp.dll`, `dinput8.dll`,
   `dxgi.dll`, `d3d12.dll`), `dlssg_sm86.ini` and the payload's `dlssg_sm86\`
   folder; swapping keeps only one package proxy. `version.dll` is the default.
-- Bundles the 0.4.3-bugfix payload (runtime 310.9.16, up to 6X), SHA256-verified. The
+- Bundles the 0.4.3-bugfix2 payload (runtime 310.9.16, up to 6X), SHA256-verified. The
   proxy alone does nothing — the mod loads its runtime, backend and kernel packs
   from `dlssg_sm86\` — so the tool writes and removes the whole set, and reports
   a 0.3.x install as needing a reinstall instead of a silent upgrade. A 0.4.1
@@ -68,6 +68,10 @@ against the pinned `external/dlssg_for_sm86` submodule; update both together. A
 file from an older release is still recognised (`legacySha256` for proxies,
 `legacyAssetSha256` for the `dlssg_sm86\` tree), so it is replaced or
 uninstalled instead of being treated as someone else's file.
+
+The `0.4.3-bugfix2` tag is a docs-only update; the submodule's binaries and
+their hashes are unchanged from `0.4.3-bugfix`. The official release zip's
+rebuilt binaries are not bundled.
 
 The super-resolution and ray-reconstruction files (`dlssg_sm86\sr\`,
 `dlssg_sm86\rr\`) ship only in the upstream release asset, not in the

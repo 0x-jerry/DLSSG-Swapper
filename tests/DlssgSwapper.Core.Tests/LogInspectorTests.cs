@@ -31,7 +31,7 @@ public class LogInspectorTests
         try
         {
             WriteLog(dir,
-                Line("""{"event":"log_session","exe":"FakeGame-Win64-Shipping.exe","pid":4242,"version":"0.4.3-bugfix"}"""),
+                Line("""{"event":"log_session","exe":"FakeGame-Win64-Shipping.exe","pid":4242,"version":"0.4.3-bugfix2"}"""),
                 Line("""{"event":"configuration","ini":"C:\\game\\dlssg_sm86.ini","runtime_mode":"Bundled","requested_max":5,"proxies":{"active":"version.dll","standby":[]}}"""),
                 Line("""{"event":"runtime_redirect","mode":"bundled","selected_source":"bundled"}"""),
                 Line("""{"event":"backend_install","status":0}"""),

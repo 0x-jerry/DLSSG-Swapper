@@ -34,7 +34,7 @@ public sealed record PayloadVersion(
     public int MaxGeneratedFrames { get; init; } = 5;
 
     // Ceiling under [FrameGeneration] Engine=XeSS. 0.4.0's XeSS-FG engine was 2X only; the 0.4.1
-    // and 0.4.3-bugfix engines do 2X-4X. A value above it is refused by the mod
+    // and 0.4.3-bugfix2 engines do 2X-4X. A value above it is refused by the mod
     // (max_generated_frames_unsupported), so the tool clamps to it instead of writing something that
     // would disable frame generation.
     public int XeSSMaxGeneratedFrames { get; init; } = 1;

@@ -25,6 +25,7 @@ public class PayloadCatalogTests
         Assert.Equal(PayloadCatalog.CurrentVersionId, catalog.GetVersion("0.4.1")!.Version);
         Assert.Equal(PayloadCatalog.CurrentVersionId, catalog.GetVersion("0.4.2")!.Version);
         Assert.Equal(PayloadCatalog.CurrentVersionId, catalog.GetVersion("0.4.3")!.Version);
+        Assert.Equal(PayloadCatalog.CurrentVersionId, catalog.GetVersion("0.4.3-bugfix")!.Version);
         Assert.Equal(PayloadCatalog.CurrentVersionId, catalog.GetVersion("0.4.0")!.Version);
         Assert.Equal(PayloadCatalog.CurrentVersionId, catalog.GetVersion("0.3.5")!.Version);
         Assert.Equal(PayloadCatalog.CurrentVersionId, catalog.GetVersion("0.3.5-310.1")!.Version);
@@ -55,6 +56,7 @@ public class PayloadCatalogTests
         Assert.Same(current, catalog.GetVersion("0.4.1"));
         Assert.Same(current, catalog.GetVersion("0.4.2"));
         Assert.Same(current, catalog.GetVersion("0.4.3"));
+        Assert.Same(current, catalog.GetVersion("0.4.3-bugfix"));
         Assert.Same(current, catalog.GetVersion("0.4.0"));
         Assert.Same(current, catalog.GetVersion("0.3.0"));
         Assert.Same(current, catalog.GetVersion("0.3.0-310.1"));
@@ -76,8 +78,7 @@ public class PayloadCatalogTests
         Assert.NotEmpty(current.LegacySha256);
 
         // A proxy from the archived 0.3.5 release, one from the 0.4.0 line and one from 0.4.1 all
-        // belong to us; the file from the immediately preceding release resolves to the line that
-        // supersedes it.
+        // belong to us; a file from an earlier release resolves to the line that supersedes it.
         Assert.Same(archive, catalog.FindLegacyVersionOf(archive.LegacySha256[0]));
         Assert.Same(previous, catalog.FindLegacyVersionOf(previous.LegacySha256[0]));
         Assert.Same(current, catalog.FindLegacyVersionOf(current.LegacySha256[0]));
@@ -91,8 +92,8 @@ public class PayloadCatalogTests
         var catalog = PayloadCatalog.Load(PayloadRoot);
         var current = catalog.GetVersion(PayloadCatalog.CurrentVersionId)!;
 
-        // 0.4.3 replaced the backend, frame-generation kernel pack and XeSS pack, so a 0.4.1 install
-        // has to be reported as "another payload version" rather than as a stranger's file.
+        // 0.4.3 replaced the backend, frame-generation kernel pack and XeSS pack, so an earlier
+        // install has to be reported as "another payload version" rather than as a stranger's file.
         Assert.NotEmpty(current.LegacyAssetSha256);
         foreach (string hash in current.LegacyAssetSha256)
         {
